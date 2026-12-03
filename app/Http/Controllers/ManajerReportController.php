@@ -36,7 +36,7 @@ class ManajerReportController extends Controller
             ->get();
 
         // Daftar bahan yang stoknya menipis
-        $bahanMenipis = Ingredient::where('is_active', true)
+        $bahanMenipis = Ingredient::where('current_stock', '>', 0)
             ->whereColumn('current_stock', '<=', 'minimum_stock')
             ->orderBy('name')
             ->get();

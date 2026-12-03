@@ -3,12 +3,16 @@
 namespace Tests\Feature;
 
 use App\Models\Category;
+use App\Models\Ingredient;
+use App\Models\IngredientPrice;
 use App\Models\Menu;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\Recipe;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Pagination\LengthAwarePaginator;
+use App\Services\OrderService;
 use Tests\TestCase;
 
 class KasirOrderHistoryTest extends TestCase
@@ -209,6 +213,71 @@ class KasirOrderHistoryTest extends TestCase
             ->assertSee('Rp 5.250')
             ->assertSee('Rp 57.750')
             ->assertDontSee('Rp 40.000');
+    }
+
+    public function test_new_order_keeps_transaction_price_and_cost_snapshots(): void
+    {
+        $cashier = User::factory()->create(['role' => 'kasir']);
+        $category = Category::create(['name' => 'Kopi']);
+        $menu = Menu::create([
+            'category_id' => $category->id,
+            'name' => 'Kopi Susu',
+            'selling_price' => 20000,
+            'is_active' => true,
+        ]);
+        $ingredient = Ingredient::create([
+            'name' => 'Biji Kopi',
+            'base_unit' => 'g',
+            'current_stock' => 10,
+            'minimum_stock' => 0,
+            'is_active' => true,
+        ]);
+        Recipe::create([
+            'menu_id' => $menu->id,
+            'ingredient_id' => $ingredient->id,
+            'quantity' => 1,
+        ]);
+
+        IngredientPrice::create([
+            'ingredient_id' => $ingredient->id,
+            'supplier_code' => 'BHN-001',
+            'price_per_unit' => 100,
+            'fetched_at' => '2026-11-20 12:00:00',
+        ]);
+        IngredientPrice::create([
+            'ingredient_id' => $ingredient->id,
+            'supplier_code' => 'BHN-002',
+            'price_per_unit' => 999,
+            'fetched_at' => '2026-11-01 12:00:00',
+        ]);
+
+        $order = app(OrderService::class)->create([
+            'items' => [
+                ['menu_id' => $menu->id, 'quantity' => 1],
+            ],
+            'payment_method' => 'tunai',
+        ], $cashier);
+
+        $menu->update(['selling_price' => 21000]);
+
+        $this->assertSame('20000.00', $order->items->first()->unit_price);
+        $this->assertSame('20000.00', $order->subtotal);
+        $this->assertSame('1000.00', $order->service_charge);
+        $this->assertSame('2100.00', $order->tax);
+        $this->assertSame('23100.00', $order->total);
+        $this->assertSame(
+            '100.00',
+            $order->items->first()->ingredients->first()->unit_cost
+        );
+
+        $this->actingAs($cashier)
+            ->get(route('kasir.orders.receipt', $order->id))
+            ->assertOk()
+            ->assertSee('Rp 20.000')
+            ->assertSee('Rp 1.000')
+            ->assertSee('Rp 2.100')
+            ->assertSee('Rp 23.100')
+            ->assertDontSee('Rp 21.000');
     }
 
     public function test_guest_and_manager_cannot_access_cashier_orders_or_receipts(): void

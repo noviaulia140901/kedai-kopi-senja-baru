@@ -25,6 +25,18 @@ class Ingredient extends Model
         ];
     }
 
+    public function getIsActiveAttribute($value): bool
+    {
+        return (float) ($this->attributes['current_stock'] ?? 0) > 0;
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (Ingredient $ingredient) {
+            $ingredient->is_active = (float) $ingredient->current_stock > 0;
+        });
+    }
+
     public function recipes(): HasMany
     {
         return $this->hasMany(Recipe::class);

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Ingredient;
 use App\Models\StockEntry;
+use App\Models\StockMovement;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -16,7 +17,7 @@ class StockEntryController extends Controller
             ->latest('id')
             ->paginate(10);
 
-        $ingredients = Ingredient::where('is_active', true)
+        $ingredients = Ingredient::query()
             ->orderBy('name')
             ->get();
 
@@ -36,11 +37,13 @@ class StockEntryController extends Controller
             'quantity' => [
                 'required',
                 'numeric',
+                'decimal:0,3',
                 'gt:0',
             ],
             'unit_price' => [
                 'required',
                 'numeric',
+                'decimal:0,2',
                 'min:0',
             ],
             'supplier_name' => [
@@ -63,19 +66,23 @@ class StockEntryController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if (! $ingredient->is_active) {
-                abort(422, 'Bahan baku ini sedang tidak aktif.');
-            }
+            $quantityMilli = (int) round(
+                (float) $validated['quantity'] * 1000
+            );
+            $stockBeforeMilli = (int) round(
+                (float) $ingredient->current_stock * 1000
+            );
+            $stockAfterMilli = $stockBeforeMilli + $quantityMilli;
 
             $totalPrice = round(
-                $validated['quantity'] * $validated['unit_price'],
+                ($quantityMilli / 1000) * (float) $validated['unit_price'],
                 2
             );
 
-            StockEntry::create([
+            $entry = StockEntry::create([
                 'ingredient_id' => $ingredient->id,
                 'entered_by' => auth()->user()->getAuthIdentifier(),
-                'quantity' => $validated['quantity'],
+                'quantity' => number_format($quantityMilli / 1000, 3, '.', ''),
                 'unit_price' => $validated['unit_price'],
                 'total_price' => $totalPrice,
                 'supplier_name' => $validated['supplier_name'] ?? null,
@@ -83,10 +90,24 @@ class StockEntryController extends Controller
                 'notes' => $validated['notes'] ?? null,
             ]);
 
-            $ingredient->increment(
-                'current_stock',
-                $validated['quantity']
+            $ingredient->current_stock = number_format(
+                $stockAfterMilli / 1000,
+                3,
+                '.',
+                ''
             );
+            $ingredient->save();
+
+            StockMovement::create([
+                'ingredient_id' => $ingredient->id,
+                'user_id' => auth()->user()->getAuthIdentifier(),
+                'stock_entry_id' => $entry->id,
+                'movement_type' => 'stok_masuk',
+                'quantity' => number_format($quantityMilli / 1000, 3, '.', ''),
+                'stock_before' => number_format($stockBeforeMilli / 1000, 3, '.', ''),
+                'stock_after' => number_format($stockAfterMilli / 1000, 3, '.', ''),
+                'notes' => $validated['notes'] ?? null,
+            ]);
         });
 
         return redirect()

@@ -24,7 +24,6 @@ class IngredientController extends Controller
             'current_stock' => ['required', 'numeric', 'min:0'],
             'minimum_stock' => ['required', 'numeric', 'min:0'],
             'description' => ['nullable', 'string'],
-            'is_active' => ['required', 'boolean'],
         ]);
 
         Ingredient::create($validated);
@@ -47,7 +46,6 @@ class IngredientController extends Controller
             'current_stock' => ['required', 'numeric', 'min:0'],
             'minimum_stock' => ['required', 'numeric', 'min:0'],
             'description' => ['nullable', 'string'],
-            'is_active' => ['required', 'boolean'],
         ]);
 
         $ingredient->update($validated);

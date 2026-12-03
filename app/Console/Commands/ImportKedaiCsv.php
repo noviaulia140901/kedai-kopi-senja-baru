@@ -268,10 +268,9 @@ class ImportKedaiCsv extends Command
                 foreach ($initialStocks as $name => $initialStock) {
                     $demoQuantity = $demoStockTotal[$name] ?? 0;
 
-                    Ingredient::whereKey($ingredientIds[$name])
-                        ->update([
-                            'current_stock' => $initialStock + $demoQuantity,
-                        ]);
+                    $ingredient = Ingredient::findOrFail($ingredientIds[$name]);
+                    $ingredient->current_stock = $initialStock + $demoQuantity;
+                    $ingredient->save();
                 }
 
                 // 8. Menampilkan jumlah data.

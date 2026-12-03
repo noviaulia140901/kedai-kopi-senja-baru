@@ -15,11 +15,11 @@ class ManajerDashboardController extends Controller
             ->count();
 
         $totalBahanBaku = DB::table('ingredients')
-            ->where('is_active', true)
+            ->where('current_stock', '>', 0)
             ->count();
 
         $bahanMenipis = DB::table('ingredients')
-            ->where('is_active', true)
+            ->where('current_stock', '>', 0)
             ->whereColumn('current_stock', '<=', 'minimum_stock')
             ->count();
 

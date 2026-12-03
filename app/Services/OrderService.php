@@ -160,6 +160,7 @@ class OrderService
                 'ingredient_id',
                 array_keys($required)
             )
+                ->orderByDesc('fetched_at')
                 ->orderByDesc('id')
                 ->get()
                 ->unique('ingredient_id')

@@ -244,23 +244,13 @@
                 </div>
 
                 <div>
-                    <label for="is_active" class="mb-2 block text-sm font-bold text-[#4E3936]">
+                    <label class="mb-2 block text-sm font-bold text-[#4E3936]">
                         Status Bahan
                     </label>
 
-                    <select
-                        id="is_active"
-                        name="is_active"
-                        required
-                        class="field-input w-full rounded-xl border px-4 py-3 text-sm focus:outline-none focus:ring-2"
-                    >
-                        <option value="1" @selected(old('is_active', '1') == '1')>Aktif</option>
-                        <option value="0" @selected(old('is_active') == '0')>Tidak Aktif</option>
-                    </select>
-
-                    @error('is_active')
-                        <p class="mt-1 text-sm text-[#640017]">{{ $message }}</p>
-                    @enderror
+                    <p class="rounded-xl border px-4 py-3 text-sm text-[#4E3936]/70">
+                        Otomatis mengikuti jumlah stok saat ini.
+                    </p>
                 </div>
 
             </div>
@@ -459,14 +449,9 @@
                                                         Status Bahan
                                                     </label>
 
-                                                    <select
-                                                        name="is_active"
-                                                        required
-                                                        class="field-input w-full rounded-lg border px-3 py-2 text-sm"
-                                                    >
-                                                        <option value="1" @selected($ingredient->is_active)>Aktif</option>
-                                                        <option value="0" @selected(!$ingredient->is_active)>Tidak Aktif</option>
-                                                    </select>
+                                                    <p class="rounded-lg border px-3 py-2 text-sm text-[#4E3936]/70">
+                                                        Otomatis mengikuti jumlah stok saat ini.
+                                                    </p>
                                                 </div>
 
                                                 <button

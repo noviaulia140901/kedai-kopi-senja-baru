@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Category;
 use App\Models\Ingredient;
+use App\Models\IngredientPrice;
 use App\Models\Menu;
 use App\Models\Recipe;
 use App\Models\User;
@@ -197,6 +198,51 @@ class RecipeControllerTest extends TestCase
         $this->actingAs($cashier)
             ->get(route('manajer.recipes.index'))
             ->assertForbidden();
+    }
+
+    public function test_hpp_and_margin_use_latest_supplier_price_per_base_unit(): void
+    {
+        $manager = User::factory()->create(['role' => 'manajer']);
+        $menu = $this->createMenu('Americano');
+        $ingredient = $this->createIngredient('Biji Kopi');
+        Recipe::create([
+            'menu_id' => $menu->id,
+            'ingredient_id' => $ingredient->id,
+            'quantity' => 18.5,
+        ]);
+
+        IngredientPrice::create([
+            'ingredient_id' => $ingredient->id,
+            'supplier_code' => 'BHN-NEW',
+            'price_per_unit' => 185.4,
+            'fetched_at' => '2026-11-20 12:00:00',
+        ]);
+        IngredientPrice::create([
+            'ingredient_id' => $ingredient->id,
+            'supplier_code' => 'BHN-OLD',
+            'price_per_unit' => 999,
+            'fetched_at' => '2026-11-01 12:00:00',
+        ]);
+
+        $this->actingAs($manager)
+            ->get(route('manajer.costs.index'))
+            ->assertOk()
+            ->assertViewHas('menus', function ($menus) use ($menu): bool {
+                $calculatedMenu = $menus->firstWhere('id', $menu->id);
+
+                return $calculatedMenu->hpp_lengkap
+                    && abs($calculatedMenu->hpp_total - 3429.9) < 0.00001
+                    && abs($calculatedMenu->margin - 6570.1) < 0.00001;
+            });
+
+        $this->get(route('manajer.reports.index'))
+            ->assertOk()
+            ->assertViewHas('menus', function ($menus) use ($menu): bool {
+                $calculatedMenu = $menus->firstWhere('id', $menu->id);
+
+                return $calculatedMenu->hpp_lengkap
+                    && abs($calculatedMenu->margin - 6570.1) < 0.00001;
+            });
     }
 
     private function createMenu(string $name): Menu

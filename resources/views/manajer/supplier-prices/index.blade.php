@@ -142,7 +142,7 @@
                             </td>
 
                             <td class="whitespace-nowrap px-4 py-3 text-sm text-[#4E3936]/60">
-                                {{ $price?->fetched_at?->format('d/m/Y H:i') ?? '-' }}
+                                {{ $price?->fetched_at?->timezone('Asia/Jakarta')->format('d/m/Y H:i') ?? '-' }}
                             </td>
                         </tr>
                     @empty
